@@ -26,7 +26,7 @@ public final class EventProtocol implements SimulationListener {
         this.net = net;
         this.until = until;
         lines.add(String.format("%10s | %-28s | %-34s | %s", "t, хв", "вихід маркерів (−)",
-                "вхід маркерів (+)", "QA QB QC Mem RC | nA nB nC"));
+                "вхід маркерів (+)", "QA QB QC Mem | nA nB nC"));
     }
 
     @Override
@@ -42,10 +42,10 @@ public final class EventProtocol implements SimulationListener {
     @Override
     public void onStateChanged(double currentTime) {
         if (currentTime <= until) {
-            lines.add(String.format(Locale.ROOT, "%10.4f | %-28s | %-34s | %2d %2d %2d %3d %2d | %2d %2d %2d",
+            lines.add(String.format(Locale.ROOT, "%10.4f | %-28s | %-34s | %2d %2d %2d %3d | %2d %2d %2d",
                     currentTime, String.join(" ", completed), String.join(" ", started),
                     net.queue(TaskType.A).getMark(), net.queue(TaskType.B).getMark(),
-                    net.queue(TaskType.C).getMark(), net.memory().getMark(), net.reserved().getMark(),
+                    net.queue(TaskType.C).getMark(), net.memory().getMark(),
                     net.service(TaskType.A).getBuffer(), net.service(TaskType.B).getBuffer(),
                     net.service(TaskType.C).getBuffer()));
         }

@@ -21,7 +21,7 @@ import ua.kpi.km.b14.verification.VerificationRunner;
  * <pre>
  *   run    [--s 3] [--gamma 0.6] [--memory 2] [--time 100000] [--warmup 10000] [--seed 1] — один прогін
  *   verify [--out ../experiments/verification]                                  — верифікація
- *   experiment transient|pilot|factorial|improvement|boundary|flows [--out ../experiments/results]
+ *   experiment transient|pilot|factorial|improvement|boundary|flows|reservation [--out ../experiments/results]
  *              [--time 1000000] [--warmup 20000] [--runs 20]                    — експерименти
  * </pre>
  */
@@ -65,8 +65,8 @@ public final class Main {
             System.out.printf(Locale.ROOT, "%-4s %8.4f %8.4f %9.5f %11.4f %9.4f %9d %10d%n", t, m.queueLength(),
                     m.inSystem(), m.arrivalRate(), m.waitingTime(), m.sojournTime(), m.arrivals(), m.completed());
         }
-        System.out.printf(Locale.ROOT, "total Lq = %.4f, Wq = %.4f min, W = %.4f min, U = %.4f, RC idle = %.4f%n",
-                r.queueLength(), r.waitingTime(), r.sojournTime(), r.utilization(), r.reservedIdle());
+        System.out.printf(Locale.ROOT, "total Lq = %.4f, Wq = %.4f min, W = %.4f min, U = %.4f%n",
+                r.queueLength(), r.waitingTime(), r.sojournTime(), r.utilization());
     }
 
     private static void runExperiment(String[] args, Map<String, String> options) {
@@ -98,7 +98,7 @@ public final class Main {
                 Використання:
                   run    [--s 1..5] [--gamma 0.6] [--memory 2] [--time 100000] [--warmup 10000] [--seed 1]
                   verify [--out ../experiments/verification]
-                  experiment transient|pilot|factorial|improvement|boundary|flows [--out ../experiments/results]
+                  experiment transient|pilot|factorial|improvement|boundary|flows|reservation [--out ../experiments/results]
                              [--time 1000000] [--warmup 20000] [--runs 20]""");
     }
 }

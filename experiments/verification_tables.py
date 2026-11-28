@@ -18,9 +18,8 @@ SHORT_ROWS = [(1, 0.4), (1, 0.7), (2, 0.7), (3, 0.7), (4, 0.7), (5, 0.7)]
 RUN = r"$T_{\text{мод}} = 3{,}5\cdot10^6$~хв, $T_{\text{п}} = 2\cdot10^4$~хв, 10 прогонів"
 
 VARIATION_HEADER = r"""  {\textbf{$s$} & \textbf{$\gamma$} & \textbf{$L_q$,} & \textbf{$W_q$,} & \textbf{$W$,} &
-   \textbf{$W_{q,A}$,} & \textbf{$W_{q,B}$,} & \textbf{$W_{q,C}$,} & \textbf{$U$} & \textbf{$\rho$} &
-   \textbf{$\bar m_{\text{RC}}/M$} \\
-   & & \textbf{завд.} & \textbf{хв} & \textbf{хв} & \textbf{хв} & \textbf{хв} & \textbf{хв} & & & }"""
+   \textbf{$W_{q,A}$,} & \textbf{$W_{q,B}$,} & \textbf{$W_{q,C}$,} & \textbf{$U$} & \textbf{$\rho$} \\
+   & & \textbf{завд.} & \textbf{хв} & \textbf{хв} & \textbf{хв} & \textbf{хв} & \textbf{хв} & & }"""
 
 SINGLE_HEADER = r"""  {\textbf{Змінена величина} & \textbf{$\rho$} & \textbf{$U$} & \textbf{$L_q$,} & \textbf{$W_q$,} &
    \textbf{$W$,} & \textbf{$W_{q,A}$,} & \textbf{$W_{q,B}$,} & \textbf{$W_{q,C}$,} & \textbf{$W_C$,} \\
@@ -38,12 +37,12 @@ def num(value, digits=2):
 def variation_row(r):
     return " & ".join([r["s"], num(r["gamma"], 1), num(r["Lq"]), num(r["Wq"]), num(r["W"]),
                        num(r["Wq_A"]), num(r["Wq_B"]), num(r["Wq_C"]), num(r["U"], 3),
-                       num(r["rho_theory"], 3), num(r["reserved_idle"], 3)]) + r" \\ \hline"
+                       num(r["rho_theory"], 3)]) + r" \\ \hline"
 
 
 def variation_table(rows, caption, label):
     body = "\n".join("  " + variation_row(r) for r in rows)
-    return (r"\begin{kpitable}{|c|c|r|r|r|r|r|r|r|r|r|}{" + caption + " (" + RUN + r")\label{" + label + "}}\n"
+    return (r"\begin{kpitable}{|c|c|r|r|r|r|r|r|r|r|}{" + caption + " (" + RUN + r")\label{" + label + "}}\n"
             + VARIATION_HEADER + "\n" + body + "\n" + r"\end{kpitable}" + "\n")
 
 

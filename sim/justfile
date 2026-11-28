@@ -27,7 +27,7 @@ bench: package
 run s='3' gamma='0.6' time='100000' warmup='10000' seed='1' memory='2': package
     java -jar {{JAR}} run --s {{s}} --gamma {{gamma}} --memory {{memory}} --time {{time}} --warmup {{warmup}} --seed {{seed}}
 
-# Експериментальне дослідження (розділ 4: план, межа стійкості γ = 0,75/0,8, серія γ_C) і пробний запуск пропозиції M = 3 (розділ 5): серії прогонів → ../experiments/results, аналіз
+# Експериментальне дослідження (розділ 4: план, межа стійкості γ = 0,75/0,8, серія γ_C) і пробні запуски розділу 5 (M = 3, резервування для C): серії прогонів → ../experiments/results, аналіз
 # (Python: python3 -m venv ../experiments/.venv && ../experiments/.venv/bin/pip install -r ../experiments/requirements.txt)
 experiments: package
     #!/usr/bin/env bash
@@ -39,6 +39,7 @@ experiments: package
       java -jar {{JAR}} experiment pilot --time 3500000 --warmup 20000 --out $out
       java -jar {{JAR}} experiment factorial --time 3500000 --warmup 20000 --runs 60 --out $out
       java -jar {{JAR}} experiment improvement --time 3500000 --warmup 20000 --runs 60 --out $out
+      java -jar {{JAR}} experiment reservation --time 3500000 --warmup 20000 --runs 60 --out $out
       java -jar {{JAR}} experiment boundary --time 3500000 --warmup 20000 --out $out
       java -jar {{JAR}} experiment flows --time 3500000 --warmup 20000 --runs 60 --out $out
     } | tee $out/experiments_console.txt

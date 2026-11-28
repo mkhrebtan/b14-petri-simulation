@@ -79,14 +79,6 @@
           <position x="0" y="110"/>
         </graphics>
       </place>
-      <place id="RC">
-        <name>
-          <text>RC</text>
-        </name>
-        <graphics>
-          <position x="120" y="220"/>
-        </graphics>
-      </place>
       <place id="OutA">
         <name>
           <text>OutA</text>
@@ -178,22 +170,12 @@
           <position x="120" y="0"/>
         </graphics>
       </transition>
-      <transition id="ResC">
-        <name>
-          <text>ResC</text>
-        </name>
-        <toolspecific tool="PetriObjModel" version="2.8.1">
-          <priority>3</priority>
-        </toolspecific>
-        <graphics>
-          <position x="-40" y="220"/>
-        </graphics>
-      </transition>
       <transition id="ServC">
         <name>
           <text>ServC</text>
         </name>
         <toolspecific tool="PetriObjModel" version="2.8.1">
+          <priority>3</priority>
           <timeDelay>10.0</timeDelay>
           <delayMeanValue>10.0</delayMeanValue>
           <distribution>exp</distribution>
@@ -237,25 +219,12 @@
           <text>1</text>
         </inscription>
       </arc>
-      <arc id="r1" source="QC" target="ResC">
-        <inscription>
-          <text>1</text>
-        </inscription>
-        <toolspecific tool="PetriObjModel" version="2.8.1">
-          <informational>true</informational>
-        </toolspecific>
-      </arc>
-      <arc id="r2" source="Mem" target="ResC">
-        <inscription>
-          <text>1</text>
-        </inscription>
-      </arc>
       <arc id="sc1" source="QC" target="ServC">
         <inscription>
           <text>1</text>
         </inscription>
       </arc>
-      <arc id="sc2" source="RC" target="ServC">
+      <arc id="sc2" source="Mem" target="ServC">
         <inscription>
           <text>2</text>
         </inscription>
@@ -306,11 +275,6 @@
         </inscription>
       </arc>
       <arc id="sb4" source="ServB" target="OutB">
-        <inscription>
-          <text>1</text>
-        </inscription>
-      </arc>
-      <arc id="r3" source="ResC" target="RC">
         <inscription>
           <text>1</text>
         </inscription>

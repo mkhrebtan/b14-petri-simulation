@@ -18,21 +18,19 @@ import ua.stetsenkoinna.petriobj.PetriP;
 public final class B14Net {
 
     public static final String MEMORY = "Mem";
+    /** Елементи варіанта з резервуванням пам'яті для C (додаткова стратегія управління, розділ 5). */
     public static final String RESERVED = "RC";
     public static final String RESERVE_C = "ResC";
-    public static final String RESERVATION_LIMIT = "LimC";
 
     private final PetriNet net;
     private final Map<TaskType, PetriP> queues = new EnumMap<>(TaskType.class);
     private final Map<TaskType, StochasticTransition> arrivals = new EnumMap<>(TaskType.class);
     private final Map<TaskType, StochasticTransition> services = new EnumMap<>(TaskType.class);
     private final PetriP memory;
+    /** Резерв пам'яті RC і перехід ResC — лише у варіанті з резервуванням, інакше null. */
     private final PetriP reserved;
     private final StochasticTransition reservation;
-    /** Ліміт резервування для C (лише за M &gt; v_C, пропозиція розділу 5), інакше null. */
-    private final PetriP reservationLimit;
     private final int memoryCapacity;
-    private final int reservationMultiplicity;
 
     private B14Net(ModelParameters parameters, RandomGenerator random) {
         Strategy strategy = parameters.strategy();
@@ -50,38 +48,31 @@ public final class B14Net {
             queues.put(type, queue);
         }
         memory = builder.place(MEMORY, memoryCapacity);
-        reserved = builder.place(RESERVED, 0);
 
-        int kC = strategy.reservationMultiplicity();
-        reservationMultiplicity = kC;
-        int vC = TaskType.C.memoryDemand();
-        // За M > v_C вільна пам'ять може перевищувати потребу C: позиція LimC (m = v_C) не дає
-        // зарезервувати більше v_C одиниць, інакше залишок лишався б у RC після старту C.
-        // Оскільки 2 v_C > M (M = 3), одночасно резервується або виконується не більше одного C.
-        reservationLimit = memoryCapacity > vC ? builder.place(RESERVATION_LIMIT, vC) : null;
-        PetriNetBuilder.TransitionBuilder reserve = builder.transition(RESERVE_C).delay(Delay.constant(0))
-                .priority(strategy.priority(TaskType.C))
-                .informationalInput(queues.get(TaskType.C), 1)
-                .input(memory, kC).output(reserved, kC);
-        if (reservationLimit != null) {
-            reserve.input(reservationLimit, kC);
+        if (parameters.reservation()) {
+            // Розділ 5: поки C чекає, кожна вільна одиниця пам'яті переходить у резерв RC
+            // (ResC з пріоритетом r_C, інформаційна дуга з QC); Serv_C бере пам'ять лише з RC.
+            reserved = builder.place(RESERVED, 0);
+            reservation = builder.transition(RESERVE_C).delay(Delay.constant(0))
+                    .priority(strategy.priority(TaskType.C))
+                    .informationalInput(queues.get(TaskType.C), 1)
+                    .input(memory).output(reserved).add();
+        } else {
+            reserved = null;
+            reservation = null;
         }
-        reservation = reserve.add();
 
         for (TaskType type : TaskType.values()) {
             PetriP done = builder.place("Out" + type, 0);
-            PetriP resource = type == TaskType.C ? reserved : memory;
+            boolean fromReserve = type == TaskType.C && reserved != null;
+            PetriP resource = fromReserve ? reserved : memory;
             int v = type.memoryDemand();
-            int priority = type == TaskType.C ? 0 : strategy.priority(type);
-            PetriNetBuilder.TransitionBuilder service = builder.transition(serviceName(type))
+            int priority = fromReserve ? 0 : strategy.priority(type);
+            services.put(type, builder.transition(serviceName(type))
                     .delay(Delay.exponential(parameters.meanServiceTime(type)))
                     .priority(priority).probability(strategy.launchProbability(type))
                     .input(queues.get(type)).input(resource, v)
-                    .output(memory, v).output(done);
-            if (type == TaskType.C && reservationLimit != null) {
-                service.output(reservationLimit, v);
-            }
-            services.put(type, service.add());
+                    .output(memory, v).output(done).add());
         }
         net = builder.build();
     }
@@ -125,6 +116,7 @@ public final class B14Net {
         return memory;
     }
 
+    /** Резерв пам'яті RC (лише у варіанті з резервуванням, інакше null). */
     public PetriP reserved() {
         return reserved;
     }
@@ -133,32 +125,20 @@ public final class B14Net {
         return memoryCapacity;
     }
 
-    /**
-     * Чи дозволяє ліміт LimC резервувати ще k_C одиниць пам'яті для C (за M = v_C ліміту немає).
-     */
-    public boolean reservationAllowed() {
-        return reservationLimit == null || reservationLimit.getMark() >= reservationMultiplicity;
+    /** Середня за часом частка пам'яті в резерві RC (0 без резервування). */
+    public double reservedShare() {
+        return reserved == null ? 0 : reserved.getMean() / memoryCapacity;
     }
 
     /**
-     * Ліва частина інваріанту ліміту резервування: m_LimC + m_RC + k_C n_ResC + v_C n_ServC;
-     * має дорівнювати v_C (за M = v_C ліміту немає — повертає v_C).
-     */
-    public int reservationLimitBalance() {
-        int vC = TaskType.C.memoryDemand();
-        if (reservationLimit == null) {
-            return vC;
-        }
-        return reservationLimit.getMark() + reserved.getMark() + reservationMultiplicity * reservation.getBuffer()
-                + vC * services.get(TaskType.C).getBuffer();
-    }
-
-    /**
-     * Ліва частина інваріанту пам'яті (формула 2.1):
-     * m_Mem + m_RC + k_C n_ResC + Σ v_i n_Serv_i; має дорівнювати M у будь-який момент.
+     * Ліва частина інваріанту пам'яті (формула 2.1): m_Mem + Σ v_i n_Serv_i
+     * (з резервуванням — ще m_RC + n_ResC); має дорівнювати M у будь-який момент.
      */
     public int memoryBalance() {
-        int balance = memory.getMark() + reserved.getMark() + reservationMultiplicity * reservation.getBuffer();
+        int balance = memory.getMark();
+        if (reserved != null) {
+            balance += reserved.getMark() + reservation.getBuffer();
+        }
         for (TaskType type : TaskType.values()) {
             balance += type.memoryDemand() * services.get(type).getBuffer();
         }

@@ -24,11 +24,11 @@
 
   % ---------------- пакет model ----------------
   \node[uml] (Params) at (\xa,0) {\centering «record»\\\textbf{ModelParameters}
-    \nodepart{second}+ strategy: Strategy\\+ arrivalRates, meanServiceTimes:\\\quad Map‹TaskType, Double›\\+ memory: int
-    \nodepart{third}+ ofIntensityFactor(s, $\gamma$)\\+ ofRates($\lambda_A$, $\lambda_B$, $\lambda_C$)\\+ withArrivalRate, withMeanServiceTime,\\\quad withMemory\\+ offeredLoad(): double};
+    \nodepart{second}+ strategy: Strategy\\+ arrivalRates, meanServiceTimes:\\\quad Map‹TaskType, Double›\\+ memory: int\\+ reservation: boolean
+    \nodepart{third}+ ofIntensityFactor(s, $\gamma$)\\+ ofRates($\lambda_A$, $\lambda_B$, $\lambda_C$)\\+ withArrivalRate, withMeanServiceTime,\\\quad withMemory, withReservation\\+ offeredLoad(): double};
   \node[uml] (Strategy) at (\xa,-3.95) {\centering «enum»\\\textbf{Strategy}
     \nodepart{second}S1, S2, S3, S4, S5
-    \nodepart{third}+ priority(TaskType): int\\+ launchProbability(TaskType): double\\+ reservationMultiplicity(): int};
+    \nodepart{third}+ priority(TaskType): int\\+ launchProbability(TaskType): double};
   \node[uml] (TaskType) at (\xa,-6.25) {\centering «enum»\\\textbf{TaskType}
     \nodepart{second}A, B, C
     \nodepart{third}+ baseArrivalRate(): double\\+ meanServiceTime(): double\\+ memoryDemand(): int};
@@ -40,7 +40,7 @@
   \node[uml] (Calc) at (\xb,-1.75) {\centering \textbf{OutputCalculator}
     \nodepart{third}\tld{} calculate(B14Net, ModelParameters,\\\quad RunSettings): SimulationResult};
   \node[uml] (Net) at (\xb,-3.6) {\centering \textbf{B14Net}
-    \nodepart{second}- net: PetriNet\\- queues: EnumMap‹TaskType, PetriP›\\- arrivals, services: EnumMap\\- reservationLimit: PetriP (LimC)
+    \nodepart{second}- net: PetriNet\\- queues: EnumMap‹TaskType, PetriP›\\- arrivals, services: EnumMap\\- reserved: PetriP (RC, розділ 5)
     \nodepart{third}+ create(ModelParameters,\\\quad RandomGenerator): B14Net\\+ queue(type): PetriP\\+ service(type): StochasticTransition\\+ memoryBalance(): int};
 
   \node[uml] (Result) at (\xc,0) {\centering «record»\\\textbf{SimulationResult}
@@ -55,7 +55,7 @@
     \nodepart{second}+ arrivalRate, serviceRate: double\\+ servers: int
     \nodepart{third}+ queueLength(), waitingTime(),\\\quad sojournTime(): double};
   \node[uml] (Monitor) at (\xc,-10.4) {\centering \textbf{InvariantMonitor}
-    \nodepart{second}- net: B14Net\\- highPriorityC: boolean
+    \nodepart{second}- net: B14Net\\- reservingC: boolean
     \nodepart{third}+ onStateChanged(t)};
 
   % ---------------- пакет petri ----------------

@@ -14,7 +14,7 @@ import java.util.Map;
  * @param waitingTime  W_q — середній час очікування в черзі, хв
  * @param sojournTime  W — середній час перебування в системі, хв
  * @param utilization  U — коефіцієнт використання пам'яті
- * @param reservedIdle частка пам'яті, що простоює через резервування, m̄_RC / M
+ * @param reservedIdle частка пам'яті в резерві для C, m̄_RC / M (лише з резервуванням, розділ 5; інакше 0)
  */
 public record SimulationResult(ModelParameters parameters, RunSettings settings,
                                Map<TaskType, TypeMetrics> byType,

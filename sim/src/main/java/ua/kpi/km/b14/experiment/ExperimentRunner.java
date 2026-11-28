@@ -16,7 +16,7 @@ import ua.kpi.km.b14.model.Strategy;
 import ua.kpi.km.b14.model.TaskType;
 
 /**
- * Експериментальне дослідження моделі (розділ 4 пояснювальної записки). Шість серій:
+ * Експериментальне дослідження моделі (розділи 4, 5 пояснювальної записки). Сім серій:
  * <ol>
  *   <li>траєкторії відгуків W(t), L_q(t), W_q(t), усереднених на [0; t], для кількох
  *       незалежних прогонів — час моделювання T_мод за критерієм (3.1) посібника; поточна
@@ -29,7 +29,9 @@ import ua.kpi.km.b14.model.TaskType;
  *       (умова задачі) і траєкторії середніх за γ = 1 для перевірки критерію (3.1) посібника;</li>
  *   <li>межа області стійкості — рівні γ = 0,75 і 0,8 понад план: траєкторії середніх і прогони
  *       з T_мод для коефіцієнта використання пам'яті;</li>
- *   <li>зміна співвідношення потоків — лише λ_C множиться на γ_C за незмінних λ_A, λ_B.</li>
+ *   <li>зміна співвідношення потоків — лише λ_C множиться на γ_C за незмінних λ_A, λ_B;</li>
+ *   <li>пробний запуск додаткової стратегії управління розділу 5 — резервування пам'яті для C
+ *       у стратегіях 3–5 з тими самими seed, що й у факторному плані (спільні випадкові числа).</li>
  * </ol>
  * Кожен прогін має власний seed; прогони незалежні, тому виконуються паралельно, а результат
  * від порядку виконання не залежить. Аналіз CSV — скрипти Python у {@code experiments/}.
@@ -82,10 +84,13 @@ public final class ExperimentRunner {
 
     private static final String[] RUN_HEADER = {"s", "ordering", "gamma", "rep", "seed",
             "W", "Lq", "Wq", "W_A", "W_B", "W_C", "Wq_A", "Wq_B", "Wq_C", "Lq_A", "Lq_B", "Lq_C",
-            "U", "reserved_idle", "lambda_hat", "T_mod", "T_w"};
+            "U", "lambda_hat", "T_mod", "T_w"};
     /** Серія 5: той самий формат + стовпець обсягу пам'яті M. */
     private static final String[] IMPROVED_HEADER = Stream.concat(Arrays.stream(RUN_HEADER), Stream.of("M"))
             .toArray(String[]::new);
+    /** Серія резервування: той самий формат + частка пам'яті в резерві m̄_RC / M. */
+    private static final String[] RESERVATION_HEADER = Stream.concat(Arrays.stream(RUN_HEADER),
+            Stream.of("reserved_idle")).toArray(String[]::new);
     /** Серія 7: той самий формат + множник γ_C і інтенсивність λ_C. */
     private static final String[] FLOW_HEADER = Stream.concat(Arrays.stream(RUN_HEADER),
             Stream.of("gamma_C", "lambda_C")).toArray(String[]::new);
@@ -226,6 +231,25 @@ public final class ExperimentRunner {
     }
 
     /**
+     * Серія резервування → reservation.csv: стратегії з вищим пріоритетом C (3–5) × рівні γ плану
+     * з резервуванням пам'яті для C; seed — ті самі, що й у відповідних точках факторного плану.
+     */
+    public CsvTable reservationTable(double simulationTime, double warmupTime, int runs) {
+        CsvTable table = new CsvTable(RESERVATION_HEADER);
+        int cell = 0;
+        for (Strategy s : Strategy.values()) {
+            for (double gamma : FACTORIAL_GAMMAS) {
+                if (s.priority(TaskType.C) > s.priority(TaskType.A) && s.priority(TaskType.C) > s.priority(TaskType.B)) {
+                    runCell(table, 3, cell, ModelParameters.ofIntensityFactor(s, gamma).withReservation(), gamma, runs,
+                            simulationTime, warmupTime);
+                }
+                cell++;
+            }
+        }
+        return table;
+    }
+
+    /**
      * seed прогону k у точці плану {@code cell} серії {@code series} (траєкторії — 11-13, 15, 16): усі прогони серій
      * мають різні seed (незалежні спостереження для дисперсійного аналізу).
      */
@@ -271,11 +295,14 @@ public final class ExperimentRunner {
                     r.of(TaskType.A).sojournTime(), r.of(TaskType.B).sojournTime(), r.of(TaskType.C).sojournTime(),
                     r.of(TaskType.A).waitingTime(), r.of(TaskType.B).waitingTime(), r.of(TaskType.C).waitingTime(),
                     r.of(TaskType.A).queueLength(), r.of(TaskType.B).queueLength(), r.of(TaskType.C).queueLength(),
-                    r.utilization(), r.reservedIdle(), lambdaHat, simulationTime, warmupTime));
+                    r.utilization(), lambdaHat, simulationTime, warmupTime));
             if (memory != ModelParameters.DEFAULT_MEMORY) {
                 row.add(memory);
             }
             row.addAll(List.of(extra));
+            if (parameters.reservation()) {
+                row.add(r.reservedIdle());
+            }
             table.addRow(row.toArray());
         }
     }
@@ -300,6 +327,8 @@ public final class ExperimentRunner {
                 write(boundaryTable(simulationTime, warmupTime), outputDirectory.resolve("boundary.csv"));
             }
             case "flows" -> write(flowTable(simulationTime, warmupTime, runs), outputDirectory.resolve("flows.csv"));
+            case "reservation" -> write(reservationTable(simulationTime, warmupTime, runs),
+                    outputDirectory.resolve("reservation.csv"));
             default -> throw new IllegalArgumentException("Невідома серія: " + series);
         }
         String conditions = series.equals("transient")

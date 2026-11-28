@@ -309,8 +309,9 @@ def pilot_analysis() -> int:
                 f"p_Cheb={pc:.1f} p_CLT={pn:.1f}")
         rows.append(f"{s} & " + " & ".join(rel + chis + runs))
     p_max = math.ceil(max(p_needed))
-    p = int(math.ceil(p_max / 10) * 10) if p_max % 10 else p_max + 10
-    log(f"[pilot] найбільша потрібна кількість прогонів (Чебишов, ε = {EPS_RESULT:.0%}) = {p_max} → p = {p}")
+    # Подвоєно із запасом: розкид оцінено лише в точці γ = 0,7, а за менших γ відносний розкид буває більшим
+    p = int(math.ceil(2 * p_max / 10) * 10)
+    log(f"[pilot] найбільша потрібна кількість прогонів (Чебишов, ε = {EPS_RESULT:.0%}) = {p_max} → p = {p} (×2 із запасом)")
     resp = " & ".join(f"\\textbf{{${RESPONSES[r][0]}$}}" for r in RESPONSES)
     write_table(
         "tab-exp-pilot", "|c|r|r|r|r|r|r|r|r|r|",
@@ -325,7 +326,7 @@ def pilot_analysis() -> int:
 
     # Гістограми W по 100 прогонах для двох стратегій
     fig, axes = plt.subplots(1, 2, figsize=(16.5 / 2.54, 6.2 / 2.54))
-    for ax, s, letter in zip(axes, (1, 3), "аб"):
+    for ax, s, letter in zip(axes, (5, 1), "аб"):
         x = pilot[pilot.s == s].W
         ax.hist(x, bins=12, color=COLORS[s], alpha=0.75, edgecolor="white", linewidth=1.5)
         grid = np.linspace(x.min(), x.max(), 200)
@@ -350,7 +351,8 @@ def cell_stats(fac: pd.DataFrame) -> pd.DataFrame:
     agg = []
     for (s, g), grp in fac.groupby(["s", "gamma"]):
         rec = {"s": s, "gamma": g, "p": len(grp)}
-        for col in ["W", "Lq", "Wq", "W_A", "W_B", "W_C", "Wq_A", "Wq_B", "Wq_C", "U", "reserved_idle"]:
+        for col in [c for c in ["W", "Lq", "Wq", "W_A", "W_B", "W_C", "Wq_A", "Wq_B", "Wq_C", "U", "reserved_idle"]
+                    if c in grp]:
             x = grp[col]
             rec[col] = x.mean()
             rec[col + "_sd"] = x.std(ddof=1)
@@ -391,15 +393,14 @@ def factorial_tables(cells: pd.DataFrame, p: int):
     for _, c in cells.iterrows():
         rows.append(f"{int(c.s)} & {comma(c.gamma, 2)} & " + " & ".join(
             comma(c[k], 2) for k in ["W_A", "W_B", "W_C", "Wq_A", "Wq_B", "Wq_C"])
-            + f" & {comma(c.U, 3)} & {comma(c.reserved_idle, 3)}")
+            + f" & {comma(c.U, 3)}")
     write_table(
-        "tab-exp-bytype", "|c|c|r|r|r|r|r|r|r|r|",
+        "tab-exp-bytype", "|c|c|r|r|r|r|r|r|r|",
         f"Відгуки за типами завдань (середнє за {p} прогонами, $T_{{\\text{{мод}}}} = 3{{,}}5\\cdot10^6$~хв, "
         f"$T_{{\\text{{п}}}} = 2\\cdot10^4$~хв)",
         "tab:exp-bytype",
         "\\textbf{$s$} & \\textbf{$\\gamma$} & \\textbf{$W_A$, хв} & \\textbf{$W_B$, хв} & \\textbf{$W_C$, хв} & "
-        "\\textbf{$W_{q,A}$, хв} & \\textbf{$W_{q,B}$, хв} & \\textbf{$W_{q,C}$, хв} & \\textbf{$U$} & "
-        "\\textbf{$\\bar m_{\\text{RC}}/M$}",
+        "\\textbf{$W_{q,A}$, хв} & \\textbf{$W_{q,B}$, хв} & \\textbf{$W_{q,C}$, хв} & \\textbf{$U$}",
         rows)
 
 
@@ -716,7 +717,7 @@ def improvement_analysis(cells2: pd.DataFrame):
         rows.append(f"{s} & " + " & ".join(f"{comma(c[r], 2)} $\\pm$ {comma(c[r + '_ci'], 2)}" for r in RESPONSES)
                     + " & " + " & ".join(comma(c[k], 1) for k in ["W_A", "W_B", "W_C"]) + f" & {comma(c.U, 3)}")
         log(f"[M=3] γ=1 s={s}: W={c.W:.2f} Lq={c.Lq:.3f} Wq={c.Wq:.2f} W_A={c.W_A:.2f} W_B={c.W_B:.2f} "
-            f"W_C={c.W_C:.2f} U={c.U:.3f} RC={c.reserved_idle:.4f}")
+            f"W_C={c.W_C:.2f} U={c.U:.3f}")
     write_table(
         "tab-imp-base", "|c|r|r|r|r|r|r|r|",
         f"Відгуки системи з памʼяттю $M = 3$ за інтенсивностей з умови задачі ($\\gamma = 1$, {p3} прогонів, "
@@ -764,7 +765,7 @@ def improvement_analysis(cells2: pd.DataFrame):
     ax.yaxis.set_major_formatter(axis_comma())
     add_lambda_axis(ax, 0.05)
     ax.legend(loc="upper left", frameon=False)
-    ax.annotate("$M = 2$ (пунктир)", (0.66, 58), ha="right", fontsize=11, color="#555555")
+    ax.annotate("$M = 2$ (пунктир)", (0.515, 31), ha="left", fontsize=11, color="#555555")
     ax.annotate("$M = 3$ (суцільні лінії)", (0.99, 26), ha="right", fontsize=11, color="#555555")
     save(fig, "imp-w")
 
@@ -783,7 +784,7 @@ def boundary_analysis():
     runs = pd.read_csv(RESULTS / "boundary.csv")
     assert (runs.T_mod == T_MOD).all() and (runs.T_w == T_WARMUP).all()
     lq = traj.groupby(["gamma", "s", "t"]).Lq.mean()
-    u = runs.groupby(["gamma", "s"])[["U", "reserved_idle", "Lq"]].mean()
+    u = runs.groupby(["gamma", "s"])[["U", "Lq"]].mean()
     n_traj, n_runs = traj.run.nunique(), int(runs.groupby(["gamma", "s"]).size().min())
     rows = []
     for s in range(1, 6):
@@ -793,7 +794,7 @@ def boundary_analysis():
         rows.append(" & ".join(cells_))
     for (g, s), row in u.iterrows():
         series = [lq.loc[(g, s, t)] for t in (1e6, 2e6, 4e6, 8e6)]
-        log(f"[межа] γ={g} s={s}: ρ = {g * RHO0:.4f}, U = {row.U:.4f}, m_RC/M = {row.reserved_idle:.4f}, "
+        log(f"[межа] γ={g} s={s}: ρ = {g * RHO0:.4f}, U = {row.U:.4f}, "
             f"1 − U = {1 - row.U:.4f}; L_q на [0; t], t = 1/2/4/8·10^6: "
             + " / ".join(f"{v:.1f}" for v in series))
     # Критерій (3.1) за γ = 0,75 — чи достатньо T_мод, якби цей рівень увійшов до плану
@@ -840,7 +841,7 @@ def flow_analysis(cells: pd.DataFrame):
             rows.append(f"{comma(gc, 2 if round(gc * 100) % 10 else 1)} & {comma(lc, 3)} & {comma(rho, 3)} & {s} & "
                         + " & ".join(comma(c[k], 2) for k in ["W", "Lq", "Wq", "W_C"]))
             log(f"[потік C] γ_C={gc} λ_C={lc:.3f} ρ={rho:.4f} U={c.U:.4f} s={s}: W={c.W:.3f} Lq={c.Lq:.3f} "
-                f"Wq={c.Wq:.3f} W_A={c.W_A:.2f} W_B={c.W_B:.2f} W_C={c.W_C:.2f} RC={c.reserved_idle:.4f}")
+                f"Wq={c.Wq:.3f} W_A={c.W_A:.2f} W_B={c.W_B:.2f} W_C={c.W_C:.2f}")
         w1 = fc[(fc.s == 1) & np.isclose(fc.gamma, gc)].iloc[0]
         w4 = fc[(fc.s == 4) & np.isclose(fc.gamma, gc)].iloc[0]
         log(f"[потік C] γ_C={gc}: W(s=4)/W(s=1) = {w4.W / w1.W:.3f}, Lq {w4.Lq / w1.Lq:.3f}, Wq {w4.Wq / w1.Wq:.3f}")
@@ -859,6 +860,48 @@ def flow_analysis(cells: pd.DataFrame):
         "\\textbf{$\\gamma_C$} & \\textbf{$\\lambda_C$, завд./хв} & \\textbf{$\\rho$} & \\textbf{$s$} & "
         "\\textbf{$W$, хв} & \\textbf{$L_q$, завд.} & \\textbf{$W_q$, хв} & \\textbf{$W_C$, хв}",
         rows)
+
+
+# ----------------------------------------------------------------------------------------
+# 6. Додаткова стратегія управління (розділ 5): резервування пам'яті для C у стратегіях 3–5
+# ----------------------------------------------------------------------------------------
+
+RES_GAMMAS = (0.4, 0.55, 0.7)
+
+
+def reservation_analysis(cells: pd.DataFrame):
+    """Ті самі точки й seed, що й у факторному плані (спільні випадкові числа), з резервуванням для C."""
+    res = pd.read_csv(RESULTS / "reservation.csv")
+    assert (res.T_mod == T_MOD).all() and (res.T_w == T_WARMUP).all()
+    rc = cell_stats(res)
+    rc.to_csv(OUT / "reservation_means.csv", index=False)
+    pr = int(rc.p.min())
+    eps_rel = max((rc[r + "_eps_cheb"] / rc[r]).max() for r in list(RESPONSES) + ["W_C"])
+    log(f"[резерв] {pr} прогонів, точність (Чебишов) ε/ȳ ≤ {eps_rel:.2%}")
+    rows = []
+    for s in sorted(rc.s.unique()):
+        for g in sorted(rc.gamma.unique()):
+            a = cells[(cells.s == s) & np.isclose(cells.gamma, g)].iloc[0]
+            b = rc[(rc.s == s) & np.isclose(rc.gamma, g)].iloc[0]
+            d = {k: 100 * (b[k] - a[k]) / a[k] for k in ["W", "Lq", "Wq", "W_A", "W_B", "W_C"]}
+            log(f"[резерв] s={s} γ={g}: W {a.W:.2f} → {b.W:.2f} ({d['W']:+.1f}%), Lq {a.Lq:.3f} → {b.Lq:.3f} "
+                f"({d['Lq']:+.1f}%), W_C {a.W_C:.2f} → {b.W_C:.2f} ({d['W_C']:+.1f}%), W_A {a.W_A:.2f} → {b.W_A:.2f}, "
+                f"W_B {a.W_B:.2f} → {b.W_B:.2f}, m_RC/M = {b.reserved_idle:.4f}, U = {b.U:.4f}")
+            if any(np.isclose(g, x) for x in RES_GAMMAS):
+                rows.append(f"{int(s)} & {comma(g, 2)} & {comma(a.W, 1)} & {comma(b.W, 1)} & {comma(d['W'], 0)} & "
+                            f"{comma(a.W_C, 1)} & {comma(b.W_C, 1)} & {comma(d['W_C'], 0)} & "
+                            f"{comma(d['W_A'], 0)} & {comma(d['W_B'], 0)} & {comma(b.reserved_idle, 3)}")
+    write_table(
+        "tab-res-compare", "|c|c|r|r|r|r|r|r|r|r|r|",
+        f"Відгуки без резервування і з резервуванням памʼяті для~C ({pr}~прогонів, "
+        f"$T_{{\\text{{мод}}}} = 3{{,}}5\\cdot10^6$~хв, $T_{{\\text{{п}}}} = 2\\cdot10^4$~хв)",
+        "tab:res-compare",
+        " & & \\multicolumn{3}{c|}{\\textbf{$W$, хв}} & \\multicolumn{3}{c|}{\\textbf{$W_C$, хв}} & "
+        "\\multicolumn{2}{c|}{\\textbf{$\\Delta$, \\%}} & \\\\ \\cline{3-10}\n"
+        "  \\textbf{$s$} & \\textbf{$\\gamma$} & \\textbf{без} & \\textbf{з} & \\textbf{$\\Delta$, \\%} & "
+        "\\textbf{без} & \\textbf{з} & \\textbf{$\\Delta$, \\%} & \\textbf{$W_A$} & \\textbf{$W_B$} & "
+        "\\textbf{$\\bar m_{\\text{RC}}/M$}",
+        rows, colsep="2.5pt")
 
 
 def main():
@@ -882,6 +925,7 @@ def main():
     improvement_analysis(cells)
     boundary_analysis()
     flow_analysis(cells)
+    reservation_analysis(cells)
     (OUT / "summary.txt").write_text(summary.getvalue(), encoding="utf-8")
 
 

@@ -49,7 +49,7 @@ final class OutputCalculator {
                 divide(totalQueue, totalArrivalRate),
                 divide(totalInSystem, totalArrivalRate),
                 busyMemory / capacity,
-                net.reserved().getMean() / capacity);
+                net.reservedShare());
     }
 
     /** Закон Літтла W = L / λ̂; для вимкненого потоку (λ̂ = 0) характеристика не визначена. */

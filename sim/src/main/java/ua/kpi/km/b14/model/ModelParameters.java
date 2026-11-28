@@ -14,9 +14,10 @@ import java.util.Objects;
  * @param arrivalRates     λ_i, завд./хв; λ_i = 0 вимикає потік типу i (контрольні випадки верифікації)
  * @param meanServiceTimes 1/μ_i, хв
  * @param memory           обсяг пам'яті M, умовних одиниць
+ * @param reservation      резервування пам'яті для C (додаткова стратегія управління, розділ 5)
  */
 public record ModelParameters(Strategy strategy, Map<TaskType, Double> arrivalRates,
-                              Map<TaskType, Double> meanServiceTimes, int memory) {
+                              Map<TaskType, Double> meanServiceTimes, int memory, boolean reservation) {
 
     public static final int DEFAULT_MEMORY = 2;
 
@@ -27,6 +28,14 @@ public record ModelParameters(Strategy strategy, Map<TaskType, Double> arrivalRa
         if (memory < TaskType.C.memoryDemand()) {
             throw new IllegalArgumentException("Пам'яті M = " + memory + " замало для завдання C");
         }
+        if (reservation && memory != TaskType.C.memoryDemand()) {
+            throw new IllegalArgumentException("Резервування для C розглядається лише за M = v_C");
+        }
+    }
+
+    public ModelParameters(Strategy strategy, Map<TaskType, Double> arrivalRates,
+                           Map<TaskType, Double> meanServiceTimes, int memory) {
+        this(strategy, arrivalRates, meanServiceTimes, memory, false);
     }
 
     /** λ_i = γ·λ_i^0 для всіх типів (основна серія експериментів). */
@@ -49,21 +58,29 @@ public record ModelParameters(Strategy strategy, Map<TaskType, Double> arrivalRa
 
     /** Ті самі s і λ_i з іншим обсягом пам'яті M (пропозиція розділу 5, верифікація). */
     public ModelParameters withMemory(int memoryUnits) {
-        return new ModelParameters(strategy, arrivalRates, meanServiceTimes, memoryUnits);
+        return new ModelParameters(strategy, arrivalRates, meanServiceTimes, memoryUnits, reservation);
+    }
+
+    /**
+     * Ті самі s, λ_i і M з резервуванням пам'яті для C (розділ 5): вільна одиниця пам'яті
+     * переходить у резерв завдання C, що чекає, якщо ResC має вищий пріоритет за Serv_A, Serv_B.
+     */
+    public ModelParameters withReservation() {
+        return new ModelParameters(strategy, arrivalRates, meanServiceTimes, memory, true);
     }
 
     /** Змінено лише λ_i типу {@code type} (верифікація: зміна однієї вхідної змінної). */
     public ModelParameters withArrivalRate(TaskType type, double rate) {
         EnumMap<TaskType, Double> rates = new EnumMap<>(arrivalRates);
         rates.put(type, rate);
-        return new ModelParameters(strategy, rates, meanServiceTimes, memory);
+        return new ModelParameters(strategy, rates, meanServiceTimes, memory, reservation);
     }
 
     /** Змінено лише 1/μ_i типу {@code type} (верифікація: зміна однієї вхідної змінної). */
     public ModelParameters withMeanServiceTime(TaskType type, double time) {
         EnumMap<TaskType, Double> times = new EnumMap<>(meanServiceTimes);
         times.put(type, time);
-        return new ModelParameters(strategy, arrivalRates, times, memory);
+        return new ModelParameters(strategy, arrivalRates, times, memory, reservation);
     }
 
     public double arrivalRate(TaskType type) {

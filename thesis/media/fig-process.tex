@@ -16,10 +16,10 @@
   \node[act, below=of serv] (rel) {Звільнення $v_i$ од. памʼяті};
   \node[act, below=of rel] (dep) {Вихід завдання із системи};
   \node[ev, very thick, below=of dep] (end) {};
-  \node[act, text width=33mm, left=9mm of cond] (wait) {Очікування в черзі};
+  \node[act, text width=36mm, left=7mm of cond] (wait) {Очікування в черзі\\до завершення\\виконання іншого\\завдання};
   \node[note, right=7mm of cond] (cn) {Умови старту:\\
     1) завдання перше в черзі типу $i$;\\
-    2) у черзі немає завдань вищого пріоритету;\\
+    2) у черзі немає завдання вищого пріоритету, для якого достатньо вільної памʼяті;\\
     3) вільна памʼять не менша за $v_i$};
 
   \draw[flow] (start) -- (arr);
@@ -33,6 +33,4 @@
   \draw[flow] (rel) -- (dep);
   \draw[flow] (dep) -- (end);
   \draw[dotted] (cond.east) -- (cn.west);
-  \draw[->, dashed] (rel.west) -| node[pos=0.75, left, align=right, font=\setstretch{1}\fontsize{10}{12}\selectfont]
-    {звільнення\\памʼяті:\\повторна\\перевірка} (wait.south);
 \end{tikzpicture}

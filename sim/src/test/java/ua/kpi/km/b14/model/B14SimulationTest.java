@@ -60,7 +60,7 @@ class B14SimulationTest {
         assertEquals(0.6, r.utilization(), 0.03);
     }
 
-    /** Пропозиція розділу 5: M = 3, γ = 1 — інваріанти (зокрема ліміту LimC) і стійкий режим. */
+    /** Пропозиція розділу 5: M = 3, γ = 1 — інваріанти і стійкий режим. */
     @ParameterizedTest
     @EnumSource(Strategy.class)
     void extraMemoryKeepsInvariantsAndMakesBaseLoadStable(Strategy strategy) {
@@ -73,6 +73,21 @@ class B14SimulationTest {
         for (TaskType t : TaskType.values()) {
             assertEquals(p.arrivalRate(t), r.of(t).arrivalRate(), 0.05 * p.arrivalRate(t));
         }
+    }
+
+    /** Розділ 5: резервування для C вищого пріоритету — інваріанти, пам'ять у резерві, менше W_C. */
+    @ParameterizedTest
+    @EnumSource(value = Strategy.class, names = {"S3", "S4", "S5"})
+    void reservationKeepsInvariantsAndShortensWaitOfC(Strategy strategy) {
+        ModelParameters base = ModelParameters.ofIntensityFactor(strategy, 0.6);
+        SimulationResult plain = B14Simulation.run(base, LONG_RUN, net -> List.of(new InvariantMonitor(net, strategy)));
+        SimulationResult reserved = B14Simulation.run(base.withReservation(), LONG_RUN,
+                net -> List.of(new InvariantMonitor(net, strategy)));
+
+        assertEquals(0, plain.reservedIdle());
+        assertTrue(reserved.reservedIdle() > 0, "частина пам'яті простоює в резерві");
+        assertTrue(reserved.of(TaskType.C).sojournTime() < plain.of(TaskType.C).sojournTime(), "W_C зменшується");
+        assertTrue(reserved.sojournTime() > plain.sojournTime(), "загальний W зростає");
     }
 
     /** Верифікація: 1/μ_C ×2 збільшує ρ = U, а W_C — щонайменше на приріст часу виконання. */

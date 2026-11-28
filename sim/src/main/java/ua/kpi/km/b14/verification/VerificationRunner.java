@@ -88,7 +88,7 @@ public final class VerificationRunner {
     public CsvTable variationTable() {
         CsvTable table = new CsvTable("s", "ordering", "gamma", "Lq", "Wq", "W",
                 "Wq_A", "Wq_B", "Wq_C", "W_A", "W_B", "W_C", "Lq_A", "Lq_B", "Lq_C",
-                "U", "rho_theory", "reserved_idle", "lambda_hat", "lambda", "W_ci_half_width", "replications");
+                "U", "rho_theory", "lambda_hat", "lambda", "W_ci_half_width", "replications");
         for (Strategy s : Strategy.values()) {
             for (double gamma : GAMMAS) {
                 ModelParameters p = ModelParameters.ofIntensityFactor(s, gamma);
@@ -101,7 +101,7 @@ public final class VerificationRunner {
                         r.mean(x -> x.of(TaskType.C).sojournTime()),
                         r.mean(x -> x.of(TaskType.A).queueLength()), r.mean(x -> x.of(TaskType.B).queueLength()),
                         r.mean(x -> x.of(TaskType.C).queueLength()),
-                        r.mean(SimulationResult::utilization), p.offeredLoad(), r.mean(SimulationResult::reservedIdle),
+                        r.mean(SimulationResult::utilization), p.offeredLoad(),
                         r.mean(VerificationRunner::totalArrivalRate), totalRate(p),
                         r.interval(SimulationResult::sojournTime).halfWidth(), VARIATION_REPLICATIONS);
             }
@@ -135,7 +135,7 @@ public final class VerificationRunner {
         CsvTable table = new CsvTable("s", "ordering", "variable", "change",
                 "lambda_A", "lambda_B", "lambda_C", "ES_A", "ES_B", "ES_C", "M", "rho_theory", "U",
                 "Lq", "Wq", "W", "Wq_A", "Wq_B", "Wq_C", "W_A", "W_B", "W_C", "Lq_A", "Lq_B", "Lq_C",
-                "reserved_idle", "W_ci_half_width", "replications");
+                "W_ci_half_width", "replications");
         for (Strategy s : SINGLE_CHANGE_STRATEGIES) {
             for (SingleChange c : singleChanges(s)) {
                 ModelParameters p = c.parameters();
@@ -152,7 +152,6 @@ public final class VerificationRunner {
                         r.mean(x -> x.of(TaskType.C).sojournTime()),
                         r.mean(x -> x.of(TaskType.A).queueLength()), r.mean(x -> x.of(TaskType.B).queueLength()),
                         r.mean(x -> x.of(TaskType.C).queueLength()),
-                        r.mean(SimulationResult::reservedIdle),
                         r.interval(SimulationResult::sojournTime).halfWidth(), VARIATION_REPLICATIONS);
             }
         }
